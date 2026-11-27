@@ -1,0 +1,6 @@
+server:
+  port: 8081          # власний порт сервісу сповіщень (order-service - 8080)
+
+spring:
+  application:
+    name: notification-service

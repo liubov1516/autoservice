@@ -23,6 +23,10 @@
     {
       "key": "orderId",
       "value": ""
+    },
+    {
+      "key": "notificationUrl",
+      "value": "http://localhost:8081"
     }
   ],
   "item": [
@@ -505,6 +509,42 @@
                 "exec": [
                   "pm.test(\"200 OK\", function () { pm.response.to.have.status(200); });",
                   "pm.test(\"mechanic = unknown\", function () { pm.expect(pm.response.json().mechanic).to.eql(\"unknown\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. notification-service (порт 8081, Лаба №7)",
+      "item": [
+        {
+          "name": "POST /api/notifications/orders -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications/orders"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 1,\n  \"clientName\": \"Іван Петренко\",\n  \"carModel\": \"Skoda Octavia\",\n  \"plateNumber\": \"AA1234BB\",\n  \"status\": \"NEW\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Сповіщення оброблено\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Є результат обох операцій\", function () { pm.expect(pm.response.text()).to.include(\"згенеровано\"); });"
                 ]
               }
             }
