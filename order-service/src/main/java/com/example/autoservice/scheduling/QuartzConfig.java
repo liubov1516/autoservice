@@ -19,9 +19,8 @@ public class QuartzConfig {
     public static final String GROUP = "autoservice";
 
     // Часовий пояс задано явно, щоб cron не залежав від налаштувань сервера.
-    // "Europe/Kiev" - сумісна назва сучасного Europe/Kyiv, яка є в усіх версіях Java.
     // Невідомий ідентифікатор Java мовчки замінює на GMT - тому в тесті перевіряємо ID.
-    public static final String TIME_ZONE_ID = "Europe/Kiev";
+    public static final String TIME_ZONE_ID = "Europe/Kyiv";
 
     // ---------- Завдання 1: листи-підтвердження новим замовленням (один тригер) ----------
 

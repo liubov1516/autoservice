@@ -6,6 +6,7 @@ import com.example.autoservice.service.RepairOrderService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
@@ -71,8 +72,9 @@ class SelfInvocationDemoTest {
         }
 
         @Bean
-        RepairOrderService repairOrderService(RepairOrderRepository repository, RepairOrderMapper mapper) {
-            return new RepairOrderService(repository, mapper);
+        RepairOrderService repairOrderService(RepairOrderRepository repository, RepairOrderMapper mapper,
+                                              ApplicationEventPublisher eventPublisher) {
+            return new RepairOrderService(repository, mapper, eventPublisher);
         }
 
         @Bean

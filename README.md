@@ -1,6 +1,6 @@
 # Звіт з лабораторних робіт
 
-> **Важливо про шляхи.** Після лабораторної 7 проєкт розділено на модулі. Шляхи з лаб. 1-6 нижче
+> Після лабораторної 7 проєкт розділено на модулі. Шляхи з лаб. 1-6 нижче
 > наведено відносно пакета `com.example.autoservice` і тепер лежать у `order-service/src/main/java/...`
 > (тести - `order-service/src/test/java/...`), крім:
 > - `dto/RepairOrderDto`, `OrderStatus`, `validation/*` -> модуль `common` (пакети `common.dto`, `common.validation`);
@@ -102,3 +102,19 @@
 | Власні тести кожного модуля | `order-service/src/test`, `notification-service/src/test`, `common/src/test` |
 | Власний Dockerfile кожного сервісу | `order-service/Dockerfile`, `notification-service/Dockerfile` |
 | Жоден сервіс не залежить від іншого; спільний лише `common` (тільки DTO та валідація DTO) | `order-service/pom.xml`, `notification-service/pom.xml` (залежність лише `autoservice-common`), `common/src/main` |
+
+## Лабораторна робота 8 (Message brokers)
+
+| Завдання | Де виконано |
+|---|---|
+| Брокер описано в compose-файлі | `compose.yml` (сервіс `rabbitmq` з healthcheck, порти 5672 і 15672) |
+| Три бізнес-дії, на які реагує інший сервіс | створення, зміна статусу, видалення замовлення: `order-service/.../service/RepairOrderService.java` |
+| Публікація подій у брокер (producer) | `order-service/.../messaging/` (`MessagingConfig`, `OrderEventPublisher`, `RabbitOrderEventSender`) |
+| Споживання подій і видимий результат (consumer) | `notification-service/.../notification/messaging/OrderEventListener.java`, `.../service/NotificationEventHandler.java`, збережені сповіщення — `GET /api/notifications` |
+| Спільні DTO подій (єдине, що спільне між сервісами) | `common/.../common/event/` (`OrderCreatedEvent`, `OrderStatusChangedEvent`, `OrderDeletedEvent`) |
+| Сценарій 1: публікація й отримання, результат помітний | `order-service/.../messaging/OrderEventPublishingIntegrationTest`, `notification-service/.../service/NotificationEventHandlerIntegrationTest`, Postman-папка "6. Брокер повідомлень" |
+| Сценарій 2: подія лише після commit, при помилці/rollback події немає | `OrderEventPublisher` (`@TransactionalEventListener(AFTER_COMMIT)`), перевірено в `OrderEventPublishingIntegrationTest` (`eventIsPublishedOnlyAfterTransactionCommit`, `rolledBackTransactionPublishesNoEvent`, `failedBusinessActionPublishesNoEvent`) |
+| Сценарій 3: без HTTP між сервісами, consumer не залежить від класів producer | `notification-service/pom.xml` (залежність лише `autoservice-common`), обмін тільки через RabbitMQ |
+| Сценарій 4: consumer зупинено — дані не втрачаються | `notification-service/.../messaging/MessagingConfig.java` (durable-черги, черга мертвих листів), перевірено в `MessagingConfigTest`; producer відповідає успіхом незалежно від consumer (`RabbitOrderEventSender`) |
+| Сценарій 5: повторна подія не змінює результат (unit-тест) | `notification-service/.../service/NotificationEventHandlerTest.java` (`sameOrderCreatedEventDeliveredTwiceIsProcessedOnlyOnce` та аналогічні), UNIQUE по `event_id` у `001-create-notifications.yaml` |
+| Сценарій 6: адреса брокера зі змінної середовища | `order-service/.../application.yml`, `notification-service/.../application.yml` (`${RABBITMQ_HOST:localhost}`), `compose.yml` (`RABBITMQ_HOST: rabbitmq`), перевірено в `RabbitSettingsTest` (в обох сервісах) |

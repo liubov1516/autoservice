@@ -4,3 +4,29 @@ server:
 spring:
   application:
     name: notification-service
+  datasource:
+    # окрема БД сервісу (створюється скриптом postgres/init у compose.yml)
+    url: "jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/notifications"
+    username: postgres
+    password: postgres
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none        # схему створює Liquibase
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+  rabbitmq:
+    # Адреса брокера - зі змінних середовища. З IDE змінних немає, тому діють значення за замовчуванням
+    # (localhost); у Docker compose задається RABBITMQ_HOST=rabbitmq (ім'я сервісу з compose.yml)
+    host: "${RABBITMQ_HOST:localhost}"
+    port: "${RABBITMQ_PORT:5672}"
+    username: "${RABBITMQ_USER:guest}"
+    password: "${RABBITMQ_PASSWORD:guest}"
+    listener:
+      simple:
+        default-requeue-rejected: false   # "отруйне" повідомлення не крутиться в нескінченному циклі
+        retry:
+          enabled: true                   # кілька спроб, потім - у чергу мертвих листів (DLQ)
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2

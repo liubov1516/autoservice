@@ -5,7 +5,7 @@ spring:
   application:
     name: order-service
   datasource:
-    url: jdbc:postgresql://localhost:5433/autoservice
+    url: "jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/autoservice"
     username: postgres
     password: postgres
   jpa:
@@ -14,6 +14,13 @@ spring:
       ddl-auto: none
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
+  rabbitmq:
+    # Адреса брокера - зі змінних середовища. З IDE змінних немає, тому діють значення за замовчуванням
+    # (localhost); у Docker compose задається RABBITMQ_HOST=rabbitmq (ім'я сервісу з compose.yml)
+    host: "${RABBITMQ_HOST:localhost}"
+    port: "${RABBITMQ_PORT:5672}"
+    username: "${RABBITMQ_USER:guest}"
+    password: "${RABBITMQ_PASSWORD:guest}"
   quartz:
     job-store-type: jdbc              # розклад зберігається в БД і переживає перезапуск
     jdbc:
@@ -37,8 +44,8 @@ spring:
             redirect-uri: "{baseUrl}/login/oauth2/code/keycloak"
         provider:
           keycloak:
-            issuer-uri: http://localhost:8180/realms/autoservice
+            issuer-uri: "${KEYCLOAK_URL:http://localhost:8180}/realms/autoservice"
             user-name-attribute: preferred_username
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8180/realms/autoservice
+          issuer-uri: "${KEYCLOAK_URL:http://localhost:8180}/realms/autoservice"

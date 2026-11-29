@@ -551,6 +551,131 @@
           ]
         }
       ]
+    },
+    {
+      "name": "6. Брокер повідомлень (Лаба №8)",
+      "item": [
+        {
+          "name": "1. Створити замовлення -> подія order.created",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"orderId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientName\": \"Іван Петренко\",\n  \"carModel\": \"Skoda Octavia\",\n  \"plateNumber\": \"AA1234BB\",\n  \"description\": \"Заміна гальмівних колодок\",\n  \"status\": \"NEW\",\n  \"price\": 1500.0\n}"
+            }
+          }
+        },
+        {
+          "name": "2. Змінити статус на DONE -> подія order.status-changed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientName\": \"Іван Петренко\",\n  \"carModel\": \"Skoda Octavia\",\n  \"plateNumber\": \"AA1234BB\",\n  \"description\": \"Заміна гальмівних колодок\",\n  \"status\": \"DONE\",\n  \"price\": 1500.0\n}"
+            }
+          }
+        },
+        {
+          "name": "3. Видалити замовлення -> подія order.deleted",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 No Content\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders/{{orderId}}"
+            }
+          }
+        },
+        {
+          "name": "4. Результат у notification-service (GET /api/notifications)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 OK\", function () { pm.response.to.have.status(200); });",
+                  "var types = pm.response.json().map(function (n) { return n.eventType; });",
+                  "pm.test(\"Є сповіщення про створення\", function () { pm.expect(types).to.include(\"ORDER_CREATED\"); });",
+                  "pm.test(\"Є сповіщення про зміну статусу\", function () { pm.expect(types).to.include(\"ORDER_STATUS_CHANGED\"); });",
+                  "pm.test(\"Є сповіщення про видалення\", function () { pm.expect(types).to.include(\"ORDER_DELETED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notificationUrl}}/api/notifications"
+            }
+          }
+        }
+      ]
     }
   ]
 }
