@@ -22,6 +22,8 @@
     <!-- Усі модулі проєкту -->
     <modules>
         <module>common</module>
+        <!-- Лаба №9: gRPC-контракт (*.proto), від якого залежать обидва сервіси -->
+        <module>contracts</module>
         <module>order-service</module>
         <module>notification-service</module>
     </modules>
@@ -29,11 +31,27 @@
     <properties>
         <java.version>17</java.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <!-- Лаба №9: версії gRPC і protobuf (protoc та плагін завантажуються під час збірки) -->
+        <grpc.version>1.65.1</grpc.version>
+        <protobuf.version>3.25.3</protobuf.version>
     </properties>
 
     <!-- Версія спільного модуля задається тут один раз; у модулях версію вказувати не треба -->
     <dependencyManagement>
         <dependencies>
+            <!-- Лаба №9: усі артефакти io.grpc мають однакову версію -->
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-bom</artifactId>
+                <version>${grpc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.example</groupId>
+                <artifactId>autoservice-contracts</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.example</groupId>
                 <artifactId>autoservice-common</artifactId>

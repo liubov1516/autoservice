@@ -49,3 +49,16 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: "${KEYCLOAK_URL:http://localhost:8180}/realms/autoservice"
+
+# Лаба №9: клієнт до notification-service. Адаптер вибирається властивістю adapter (http | grpc);
+# невідоме значення - застосунок не стартує. Адреси мають значення для локального запуску,
+# а в Docker перевизначаються змінними оточення. Тайм-аути і deadline задаються явно.
+notification-client:
+  adapter: "${NOTIFICATION_CLIENT_ADAPTER:http}"
+  http:
+    base-url: "${NOTIFICATION_HTTP_URL:http://localhost:8081}"
+    connect-timeout: 1s
+    read-timeout: 2s
+  grpc:
+    target: "${NOTIFICATION_GRPC_TARGET:localhost:9090}"
+    deadline: 2s

@@ -5,10 +5,13 @@ WORKDIR /build
 # реактор Maven бачить усі модулі, тому потрібні їхні pom.xml
 COPY pom.xml .
 COPY common/pom.xml common/
+COPY contracts/pom.xml contracts/
 COPY order-service/pom.xml order-service/
 COPY notification-service/pom.xml notification-service/
 # сирці лише потрібних модулів: сам сервіс і спільний common
 COPY common/src common/src
+# gRPC-контракт: з нього під час збірки генеруються Java-класи
+COPY contracts/src contracts/src
 COPY order-service/src order-service/src
 RUN mvn -B -q -pl order-service -am -DskipTests package
 

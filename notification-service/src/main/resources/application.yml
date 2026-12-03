@@ -30,3 +30,10 @@ spring:
           max-attempts: 3
           initial-interval: 1s
           multiplier: 2
+
+# Лаба №9: gRPC-сервер. За замовчуванням ВИМКНЕНИЙ; вмикається GRPC_SERVER_ENABLED=true
+# (або notification.grpc.enabled=true). Порт - notification.grpc.port.
+notification:
+  grpc:
+    enabled: "${GRPC_SERVER_ENABLED:false}"
+    port: "${GRPC_SERVER_PORT:9090}"
