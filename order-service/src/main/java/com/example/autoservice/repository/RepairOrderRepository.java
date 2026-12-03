@@ -26,4 +26,9 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
     List<RepairOrder> findOrdersNeedingReminder(@Param("excluded") OrderStatus excluded,
                                                 @Param("createdBefore") LocalDateTime createdBefore,
                                                 @Param("remindedBefore") LocalDateTime remindedBefore);
+
+    // Лаба №12: порційне читання за ключем (keyset) для звітів - без OFFSET і без COUNT на кожну порцію
+    List<RepairOrder> findByIdGreaterThanOrderByIdAsc(Long id, Pageable pageable);
+
+    List<RepairOrder> findByStatusAndIdGreaterThanOrderByIdAsc(OrderStatus status, Long id, Pageable pageable);
 }

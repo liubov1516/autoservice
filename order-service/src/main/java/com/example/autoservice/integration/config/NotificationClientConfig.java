@@ -19,10 +19,8 @@ import java.util.Locale;
 @EnableConfigurationProperties(NotificationClientProperties.class)
 public class NotificationClientConfig {
 
-    // Лаба №10: це "сирий" адаптер (HTTP або gRPC). Його огортає декоратор ResilientNotificationGateway
-    // (@Primary), тож решта коду отримує вже захищену версію, а цей бін - лише як delegate декоратора.
     @Bean
-    NotificationGateway rawNotificationGateway(NotificationClientProperties properties) {
+    NotificationGateway notificationGateway(NotificationClientProperties properties) {
         String adapter = properties.getAdapter().trim().toLowerCase(Locale.ROOT);
         return switch (adapter) {
             case "http" -> new HttpNotificationAdapter(NotificationHttpClientFactory.create(properties.getHttp()));

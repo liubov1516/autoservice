@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${doc.title} ${doc.number}</title>
+  <#include "_styles.ftlx">
+</head>
+<body>
+  <div class="header">
+    <h1>${doc.title} № ${doc.number}</h1>
+    <div class="muted">Сформовано: ${doc.issuedAt} (${doc.zone})</div>
+  </div>
+
+  <p>Виконавець (Автосервіс) виконав, а Замовник <b>${doc.clientName}</b> прийняв такі роботи
+  щодо автомобіля ${doc.carModel}, державний номер ${doc.plateNumber}
+  (замовлення створено ${doc.createdAt}).</p>
+
+  <table style="margin-top: 10pt;">
+    <thead>
+      <tr><th>№</th><th>Найменування робіт</th><th class="right">Сума</th></tr>
+    </thead>
+    <tbody>
+      <#list doc.lines as line>
+      <tr><td>${line.no?c}</td><td>${line.title}</td><td class="right">${line.amount}</td></tr>
+      </#list>
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Разом</td><td class="right">${doc.subtotal}</td></tr>
+    <#if doc.hasDiscount>
+    <tr><td>${doc.discountLabel}</td><td class="right">- ${doc.discount}</td></tr>
+    </#if>
+    <tr class="grand"><td>Всього</td><td class="right">${doc.total}</td></tr>
+    <tr><td class="muted">${doc.vatLabel}</td><td class="right muted">${doc.vat}</td></tr>
+  </table>
+
+  <p style="margin-top: 14pt;">Роботи виконано в повному обсязі. Замовник претензій не має.</p>
+
+  <table class="sign">
+    <tr><td>Виконавець: ____________________</td><td>Замовник: ____________________</td></tr>
+  </table>
+</body>
+</html>

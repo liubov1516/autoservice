@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-generated-documents
+      author: student
+      changes:
+        # Лаба №12: збережені PDF для ідемпотентного експорту. Ключ ідемпотентності унікальний:
+        # повторний запит з тим самим ключем повертає збережений файл, а не генерує новий.
+        - createTable:
+            tableName: generated_documents
+            columns:
+              - column:
+                  name: id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: idempotency_key
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_generated_documents_key
+              - column:
+                  name: doc_type
+                  type: VARCHAR(30)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: order_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sha256
+                  type: VARCHAR(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: content
+                  type: bytea
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${doc.title}</title>
+  <#include "_styles.ftlx">
+</head>
+<body>
+  <div class="header">
+    <h1>${doc.title}</h1>
+    <div class="muted">Сформовано: ${doc.generatedAt} (${doc.zone}). Фільтр: ${doc.filter}.
+    Записів: ${doc.rowCount?c}. Загальна сума: ${doc.totalAmount}.</div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Клієнт</th><th>Автомобіль</th><th>Номер</th><th>Статус</th><th>Створено</th><th class="right">Ціна</th></tr>
+    </thead>
+    <tbody>
+      <#list doc.rows as r>
+      <tr>
+        <td>${r.id?c}</td>
+        <td>${r.clientName}</td>
+        <td>${r.carModel}</td>
+        <td>${r.plateNumber}</td>
+        <td>${r.status}</td>
+        <td>${r.createdAt}</td>
+        <td class="right">${r.price}</td>
+      </tr>
+      </#list>
+    </tbody>
+  </table>
+</body>
+</html>

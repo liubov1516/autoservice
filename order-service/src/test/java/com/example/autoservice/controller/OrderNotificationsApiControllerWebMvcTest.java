@@ -1,7 +1,6 @@
 package com.example.autoservice.controller;
 
 import com.example.autoservice.integration.NotificationInfo;
-import com.example.autoservice.integration.error.NotificationCircuitOpenException;
 import com.example.autoservice.integration.error.NotificationNotFoundException;
 import com.example.autoservice.integration.error.NotificationServiceUnavailableException;
 import com.example.autoservice.service.OrderNotificationsService;
@@ -80,17 +79,5 @@ class OrderNotificationsApiControllerWebMvcTest {
         mockMvc.perform(get("/api/orders/5/notifications/count"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value(503));
-    }
-
-    // Лаба №10: вимикач розімкнений -> 503 з поясненням причини
-    @Test
-    void circuitOpenExceptionBecomes503WithExplanation() throws Exception {
-        when(service.count(5L)).thenThrow(new NotificationCircuitOpenException(
-                "Сервіс сповіщень тимчасово недоступний: вимикач розімкнений", null));
-
-        mockMvc.perform(get("/api/orders/5/notifications/count"))
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.status").value(503))
-                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("вимикач")));
     }
 }

@@ -34,9 +34,11 @@
         <!-- Лаба №9: версії gRPC і protobuf (protoc та плагін завантажуються під час збірки) -->
         <grpc.version>1.65.1</grpc.version>
         <protobuf.version>3.25.3</protobuf.version>
-        <!-- Лаба №10 -->
-        <resilience4j.version>2.2.0</resilience4j.version>
-        <shedlock.version>5.16.0</shedlock.version>
+        <!-- Лаба №12: версії перевірено перед стартом (FreeMarker - 2.3.35 від 27.08.2026; openhtmltopdf -
+             1.1.108 від 01.11.2026, група io.github.openhtmltopdf, PDFBox 3). Boot 3.3.5 за замовчуванням
+             тягне старіший FreeMarker, тому версію перевизначено тут. -->
+        <freemarker.version>2.3.35</freemarker.version>
+        <openhtmltopdf.version>1.1.108</openhtmltopdf.version>
     </properties>
 
     <!-- Версія спільного модуля задається тут один раз; у модулях версію вказувати не треба -->
@@ -49,6 +51,11 @@
                 <version>${grpc.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-pdfbox</artifactId>
+                <version>${openhtmltopdf.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.example</groupId>

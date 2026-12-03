@@ -4,15 +4,12 @@ server:
 spring:
   application:
     name: order-service
-  batch:
-    job:
-      enabled: false              # job імпорту НЕ запускається при старті - лише через REST
-    jdbc:
-      initialize-schema: never    # таблиці BATCH_* створює Liquibase (009), а не Spring Boot
   datasource:
     url: "jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/autoservice"
     username: postgres
     password: postgres
+  freemarker:
+    enabled: false   # Лаба №12: FreeMarker лише для PDF-шаблонів, не як MVC-представлення (UI - Thymeleaf)
   jpa:
     open-in-view: false
     hibernate:
@@ -68,47 +65,16 @@ notification-client:
     target: "${NOTIFICATION_GRPC_TARGET:localhost:9090}"
     deadline: 2s
 
-# Лаба №10: Resilience4j для виклику notification-service (усі числа - тут, а не в коді).
-resilience4j:
-  retry:
-    instances:
-      notificationService:
-        max-attempts: 3                 # усього спроб (1 основна + 2 повторні)
-        wait-duration: 300ms            # пауза між спробами
-        # повторюємо лише те, що може бути тимчасовим: недоступність/тайм-аут/5xx
-        retry-exceptions:
-          - com.example.autoservice.integration.error.NotificationServiceUnavailableException
-        # "не знайдено" і "вимикач розімкнений" повторювати немає сенсу
-        ignore-exceptions:
-          - com.example.autoservice.integration.error.NotificationNotFoundException
-          - com.example.autoservice.integration.error.NotificationCircuitOpenException
-  circuitbreaker:
-    instances:
-      notificationService:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 10                          # розмір вікна (останні 10 викликів)
-        minimum-number-of-calls: 5                       # скільки викликів потрібно, щоб оцінювати відсоток збоїв
-        failure-rate-threshold: 50                       # поріг, % збоїв -> вимикач розмикається
-        wait-duration-in-open-state: 10s                 # скільки лишається розімкнений
-        permitted-number-of-calls-in-half-open-state: 3  # пробні запити у напіврозімкненому стані
-        record-exceptions:
-          - com.example.autoservice.integration.error.NotificationServiceUnavailableException
-        # "не знайдено" - нормальна відповідь, а не збій: у статистику не потрапляє
-        ignore-exceptions:
-          - com.example.autoservice.integration.error.NotificationNotFoundException
-
-# Лаба №10: @Scheduled-завдання із ShedLock (формат - ISO-8601: PT10S = 10 секунд)
-scheduled:
-  order-report:
-    initial-delay: PT5S
-    fixed-rate: PT10S            # як часто кожен інстанс "пробує" запустити завдання
-    lock-at-most-for: PT30S      # максимум тримати замок, якщо інстанс завис/впав
-    lock-at-least-for: PT8S      # мінімум тримати замок: другий інстанс у цей тик не виконає
-
-
-# Лаба №11: CSV-імпорт запчастин (Spring Batch). Клієнт передає лише ІМ'Я файлу з каталогу directory.
-parts-import:
-  directory: "${PARTS_IMPORT_DIR:./import}"   # відносно робочого каталогу сервісу; у Docker - /app/import
-  chunk-size: 100                              # розмір chunk (записів в одній транзакції)
-  skip-limit: 10                               # максимум пропущених некоректних рядків
-  identity: parts-import-job                   # хто вказується автором змін в audit (createdBy/updatedBy, ревізії)
+# Лаба №12: звіти. Усе, що можна налаштувати без перебудови, - тут.
+report:
+  zone: "${REPORT_ZONE:Europe/Kyiv}"        # часова зона, у якій друкуються дати в документах
+  max-rows: "${REPORT_MAX_ROWS:2000}"       # ліміт рядків PDF-звіту; більше - зрозуміла помилка 422
+  csv-page-size: 500                        # CSV читається з БД порціями, а не цілком у пам'ять
+  fonts:
+    family: "DejaVu Sans"
+    regular: "fonts/DejaVuSans.ttf"         # шляхи в classpath; наявність перевіряється під час старту
+    bold: "fonts/DejaVuSans-Bold.ttf"
+  discount:
+    threshold: 5000                         # знижка діє від цієї суми (грн)
+    percent: 5                              # розмір знижки, %
+  vat-percent: 20                           # ПДВ, уже включений у суму

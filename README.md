@@ -174,3 +174,16 @@
 | 13. Схема Spring Batch та audit-таблиць — міграціями | `db/changelog/changes/008-envers-audit-tables.yaml` (`revinfo`, `*_aud`), `009-spring-batch-schema.yaml` + `009-spring-batch-schema-postgresql.sql` (`BATCH_*`), `application.yml` (`spring.batch.jdbc.initialize-schema: never`, `spring.jpa.hibernate.ddl-auto: none`), підключено в `db.changelog-master.yaml` |
 | 14*. Версіонування засобами БД (функція та тригер) | `db/changelog/changes/010-spare-parts-versioning-trigger.sql` + `.yaml` (таблиця `spare_parts_versions`, функція `spare_parts_save_version()`, тригер `trg_spare_parts_versioning` перед UPDATE/DELETE у `spare_parts`) |
 | Залежності та конфігурація | `order-service/pom.xml` (`spring-boot-starter-batch`, `hibernate-envers`), `compose.yml` (`PARTS_IMPORT_DIR`, том `./order-service/import`) |
+
+Лабораторна робота 12 (Reporting)
+Сутність - замовлення на ремонт (`RepairOrder`). Код у `order-service/.../report/`, шаблони в `order-service/src/main/resources/templates/reports/`.
+Завдання	Де виконано
+1. FreeMarker + openhtmltopdf, версія перевірена перед стартом	`pom.xml` (`freemarker.version` = 2.3.35 від 27.08.2026, `openhtmltopdf.version` = 1.1.108 від 01.11.2026, група `io.github.openhtmltopdf`, PDFBox 3), `order-service/pom.xml`
+2. Шаблон документа: шапка, таблиця рядків, підсумок; стилі в окремому файлі через `#include`	`templates/reports/order-document.ftlx` (рахунок-квитанція), `act.ftlx`, `\_styles.ftlx` (підключається `<#include "\_styles.ftlx">`)
+3. Шаблон отримує DTO для друку, а не entity; дати, зона, знижка, ПДВ, підсумки - у Java	`report/OrderDocumentView.java`, `OrdersReportView.java`, `DocumentLine.java`, `ReportViewFactory.java` (`report.zone`, `report.discount.\*`, `report.vat-percent` в `application.yml`)
+4. Кирилиця в PDF: шрифт вбудовано, наявність перевіряється під час старту	`resources/fonts/DejaVuSans\*.ttf`, `report/ReportFonts.java` (немає шрифту / не TTF / не вантажиться - застосунок не стартує), `ReportFontsTest`
+5. Адмін PDF-звіт: номери сторінок, заголовок таблиці на кожній сторінці, ліміт із конфігурації -> зрозуміла помилка	`GET /api/admin/reports/orders.pdf\[?status=]`, `orders-report.ftlx` (`@page` + `counter(page)`/`counter(pages)`, `thead { display: table-header-group }`), `report.max-rows`, `ReportTooLargeException` -> 422
+CSV-експорт для адміністратора, не навантажує сервіс	`GET /api/admin/reports/orders.csv\[?status=]`: читання порціями за ключем (`report.csv-page-size`), запис потоком, UTF-8 BOM, роздільник `;`, захист від CSV-ін'єкцій (`CsvFormat`)
+6. Помилка шаблону/рендерингу -> помилка, а не напівпорожній файл	`PdfReportRenderer` (PDF збирається в пам'яті, віддається лише після успіху; `RETHROW\_HANDLER`; строгий XHTML), `ReportExceptionHandler` (problem+json, 500/422), `PdfReportRendererTest`
+7. Ще один PDF (акт виконаних робіт) зберігається для ідемпотентності	`POST /api/orders/{id}/act` + заголовок `Idempotency-Key`; `ActDocumentService`, `GeneratedDocument`, міграція `004-create-generated-documents.yaml` (UNIQUE по ключу), `ActDocumentServiceTest`
+8. Після перезапуску повертається збережений документ	PDF лежить у БД (Postgres), тож переживає перезапуск; відповідь має `Idempotent-Replayed`, `X-Document-Id`, `X-Document-Sha256`, `X-Document-Created-At`

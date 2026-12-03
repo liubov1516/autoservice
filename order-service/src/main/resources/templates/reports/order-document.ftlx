@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+  <meta charset="UTF-8"/>
+  <title>${doc.title} ${doc.number}</title>
+  <#include "_styles.ftlx">
+</head>
+<body>
+  <div class="header">
+    <h1>${doc.title} № ${doc.number}</h1>
+    <div class="muted">Сформовано: ${doc.issuedAt} (${doc.zone})</div>
+  </div>
+
+  <table class="info">
+    <tr><td class="label">Клієнт</td><td>${doc.clientName}</td></tr>
+    <tr><td class="label">Автомобіль</td><td>${doc.carModel}</td></tr>
+    <tr><td class="label">Державний номер</td><td>${doc.plateNumber}</td></tr>
+    <tr><td class="label">Статус замовлення</td><td>${doc.status}</td></tr>
+    <tr><td class="label">Дата створення</td><td>${doc.createdAt}</td></tr>
+  </table>
+
+  <table style="margin-top: 14pt;">
+    <thead>
+      <tr><th>№</th><th>Найменування робіт</th><th class="right">К-сть</th><th class="right">Ціна</th><th class="right">Сума</th></tr>
+    </thead>
+    <tbody>
+      <#list doc.lines as line>
+      <tr>
+        <td>${line.no?c}</td>
+        <td>${line.title}</td>
+        <td class="right">${line.quantity}</td>
+        <td class="right">${line.unitPrice}</td>
+        <td class="right">${line.amount}</td>
+      </tr>
+      </#list>
+    </tbody>
+  </table>
+
+  <table class="totals">
+    <tr><td>Разом</td><td class="right">${doc.subtotal}</td></tr>
+    <#if doc.hasDiscount>
+    <tr><td>${doc.discountLabel}</td><td class="right">- ${doc.discount}</td></tr>
+    </#if>
+    <tr class="grand"><td>До сплати</td><td class="right">${doc.total}</td></tr>
+    <tr><td class="muted">${doc.vatLabel}</td><td class="right muted">${doc.vat}</td></tr>
+  </table>
+</body>
+</html>
