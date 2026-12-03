@@ -1,12 +1,17 @@
 package com.example.autoservice.controller;
 
 import com.example.autoservice.common.dto.RepairOrderDto;
+import com.example.autoservice.idempotency.IdempotencyService;
 import com.example.autoservice.service.RepairOrderService;
 import com.example.autoservice.web.CurrentMechanic;
 import com.example.autoservice.web.PostMappingCreated;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Map;
 
@@ -15,10 +20,15 @@ import java.util.Map;
 @RequestMapping("/api/orders")
 public class RepairOrderApiController {
 
-    private final RepairOrderService service;
+    static final String IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+    private static final int MAX_KEY_LENGTH = 200;
 
-    public RepairOrderApiController(RepairOrderService service) {
+    private final RepairOrderService service;
+    private final IdempotencyService idempotency;
+
+    public RepairOrderApiController(RepairOrderService service, IdempotencyService idempotency) {
         this.service = service;
+        this.idempotency = idempotency;
     }
 
     @GetMapping
@@ -37,10 +47,30 @@ public class RepairOrderApiController {
         return service.findById(id);
     }
 
-    // Композитна анотація замінює пару @PostMapping + @ResponseStatus(CREATED)
+    // Композитна анотація замінює пару @PostMapping + @ResponseStatus(CREATED).
+    // Лаба №10: необов'язковий заголовок Idempotency-Key. Без нього запит працює як раніше;
+    // із ним - повторний запит поверне ту саму відповідь без повторного створення замовлення.
     @PostMappingCreated
-    public RepairOrderDto create(@Valid @RequestBody RepairOrderDto dto) {
-        return service.create(dto);
+    public ResponseEntity<RepairOrderDto> create(
+            @Valid @RequestBody RepairOrderDto dto,
+            @RequestHeader(name = IDEMPOTENCY_KEY_HEADER, required = false) String idempotencyKey,
+            Principal principal) {
+
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            return created(dto);
+        }
+        String key = idempotencyKey.trim();
+        if (key.length() > MAX_KEY_LENGTH) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Idempotency-Key задовгий (максимум " + MAX_KEY_LENGTH + " символів)");
+        }
+        // ключ прив'язаний до користувача (для JWT - ідентифікатор sub)
+        String user = principal == null ? "anonymous" : principal.getName();
+        return idempotency.execute(user, key, RepairOrderDto.class, () -> created(dto));
+    }
+
+    private ResponseEntity<RepairOrderDto> created(RepairOrderDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(dto));
     }
 
     @PutMapping("/{id}")

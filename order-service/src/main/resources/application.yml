@@ -62,3 +62,40 @@ notification-client:
   grpc:
     target: "${NOTIFICATION_GRPC_TARGET:localhost:9090}"
     deadline: 2s
+
+# Лаба №10: Resilience4j для виклику notification-service (усі числа - тут, а не в коді).
+resilience4j:
+  retry:
+    instances:
+      notificationService:
+        max-attempts: 3                 # усього спроб (1 основна + 2 повторні)
+        wait-duration: 300ms            # пауза між спробами
+        # повторюємо лише те, що може бути тимчасовим: недоступність/тайм-аут/5xx
+        retry-exceptions:
+          - com.example.autoservice.integration.error.NotificationServiceUnavailableException
+        # "не знайдено" і "вимикач розімкнений" повторювати немає сенсу
+        ignore-exceptions:
+          - com.example.autoservice.integration.error.NotificationNotFoundException
+          - com.example.autoservice.integration.error.NotificationCircuitOpenException
+  circuitbreaker:
+    instances:
+      notificationService:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10                          # розмір вікна (останні 10 викликів)
+        minimum-number-of-calls: 5                       # скільки викликів потрібно, щоб оцінювати відсоток збоїв
+        failure-rate-threshold: 50                       # поріг, % збоїв -> вимикач розмикається
+        wait-duration-in-open-state: 10s                 # скільки лишається розімкнений
+        permitted-number-of-calls-in-half-open-state: 3  # пробні запити у напіврозімкненому стані
+        record-exceptions:
+          - com.example.autoservice.integration.error.NotificationServiceUnavailableException
+        # "не знайдено" - нормальна відповідь, а не збій: у статистику не потрапляє
+        ignore-exceptions:
+          - com.example.autoservice.integration.error.NotificationNotFoundException
+
+# Лаба №10: @Scheduled-завдання із ShedLock (формат - ISO-8601: PT10S = 10 секунд)
+scheduled:
+  order-report:
+    initial-delay: PT5S
+    fixed-rate: PT10S            # як часто кожен інстанс "пробує" запустити завдання
+    lock-at-most-for: PT30S      # максимум тримати замок, якщо інстанс завис/впав
+    lock-at-least-for: PT8S      # мінімум тримати замок: другий інстанс у цей тик не виконає
