@@ -1,0 +1,133 @@
+databaseChangeLog:
+  # Таблиці історії Hibernate Envers створюються міграцією, а не hibernate.ddl-auto.
+  # Імена колонок збігаються з тими, що очікує Envers: rev, revtype + аудитовані поля сутності
+  # (updated_at/updated_by та repair_orders.last_reminder_at - @NotAudited, тому їх тут немає).
+  - changeSet:
+      id: 008-create-revinfo
+      author: student
+      changes:
+        - createTable:
+            tableName: revinfo
+            columns:
+              - column:
+                  name: rev
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: revtstmp
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: username
+                  type: VARCHAR(100)
+
+  - changeSet:
+      id: 008-create-repair-orders-aud
+      author: student
+      changes:
+        - createTable:
+            tableName: repair_orders_aud
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: rev, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: revtype, type: SMALLINT }
+              - column: { name: client_name, type: VARCHAR(100) }
+              - column: { name: car_model, type: VARCHAR(100) }
+              - column: { name: plate_number, type: VARCHAR(20) }
+              - column: { name: description, type: VARCHAR(500) }
+              - column: { name: status, type: VARCHAR(20) }
+              - column: { name: price, type: NUMERIC(10,2) }
+              - column: { name: confirmation_sent_at, type: TIMESTAMP }
+              - column: { name: created_at, type: TIMESTAMP }
+              - column: { name: created_by, type: VARCHAR(100) }
+        - addPrimaryKey:
+            tableName: repair_orders_aud
+            columnNames: id, rev
+            constraintName: pk_repair_orders_aud
+        - addForeignKeyConstraint:
+            baseTableName: repair_orders_aud
+            baseColumnNames: rev
+            referencedTableName: revinfo
+            referencedColumnNames: rev
+            constraintName: fk_repair_orders_aud_rev
+
+  - changeSet:
+      id: 008-create-spare-parts-aud
+      author: student
+      changes:
+        - createTable:
+            tableName: spare_parts_aud
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: rev, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: revtype, type: SMALLINT }
+              - column: { name: sku, type: VARCHAR(30) }
+              - column: { name: name, type: VARCHAR(100) }
+              - column: { name: price, type: NUMERIC(10,2) }
+              - column: { name: quantity, type: INT }
+              - column: { name: created_at, type: TIMESTAMP }
+              - column: { name: created_by, type: VARCHAR(100) }
+        - addPrimaryKey:
+            tableName: spare_parts_aud
+            columnNames: id, rev
+            constraintName: pk_spare_parts_aud
+        - addForeignKeyConstraint:
+            baseTableName: spare_parts_aud
+            baseColumnNames: rev
+            referencedTableName: revinfo
+            referencedColumnNames: rev
+            constraintName: fk_spare_parts_aud_rev
+
+  - changeSet:
+      id: 008-create-mechanics-aud
+      author: student
+      changes:
+        - createTable:
+            tableName: mechanics_aud
+            columns:
+              - column: { name: id, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: rev, type: BIGINT, constraints: { nullable: false } }
+              - column: { name: revtype, type: SMALLINT }
+              - column: { name: full_name, type: VARCHAR(100) }
+              - column: { name: specialization, type: VARCHAR(100) }
+              - column: { name: active, type: BOOLEAN }
+              - column: { name: created_at, type: TIMESTAMP }
+              - column: { name: created_by, type: VARCHAR(100) }
+        - addPrimaryKey:
+            tableName: mechanics_aud
+            columnNames: id, rev
+            constraintName: pk_mechanics_aud
+        - addForeignKeyConstraint:
+            baseTableName: mechanics_aud
+            baseColumnNames: rev
+            referencedTableName: revinfo
+            referencedColumnNames: rev
+            constraintName: fk_mechanics_aud_rev
+
+  # Для вже наявних замовлень історії ще немає: створюємо початкову ревізію (ADD) від імені system,
+  # щоб історія кожного замовлення починалася з реального стану на момент запуску аудиту.
+  - changeSet:
+      id: 008-seed-initial-revision-for-existing-orders
+      author: student
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              DECLARE new_rev BIGINT;
+              BEGIN
+                IF EXISTS (SELECT 1 FROM repair_orders) THEN
+                  INSERT INTO revinfo (revtstmp, username)
+                  VALUES ((EXTRACT(EPOCH FROM clock_timestamp()) * 1000)::BIGINT, 'system')
+                  RETURNING rev INTO new_rev;
+                  INSERT INTO repair_orders_aud (id, rev, revtype, client_name, car_model, plate_number,
+                                                 description, status, price, confirmation_sent_at, created_at, created_by)
+                  SELECT id, new_rev, 0, client_name, car_model, plate_number,
+                         description, status, price, confirmation_sent_at, created_at, created_by
+                  FROM repair_orders;
+                END IF;
+              END $$;

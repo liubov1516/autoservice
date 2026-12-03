@@ -1,0 +1,18 @@
+databaseChangeLog:
+  - changeSet:
+      id: 010-spare-parts-versioning-trigger
+      author: student
+      dbms: postgresql
+      changes:
+        # splitStatements=false: тіло функції містить крапки з комою, файл виконується цілим
+        - sqlFile:
+            path: db/changelog/changes/010-spare-parts-versioning-trigger.sql
+            splitStatements: false
+            stripComments: true
+      rollback:
+        - sql:
+            splitStatements: false
+            sql: |
+              DROP TRIGGER IF EXISTS trg_spare_parts_versioning ON spare_parts;
+              DROP FUNCTION IF EXISTS spare_parts_save_version();
+              DROP TABLE IF EXISTS spare_parts_versions;

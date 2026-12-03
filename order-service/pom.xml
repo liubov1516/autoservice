@@ -43,6 +43,16 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
+        <!-- Лаба №11: Spring Batch (CSV-імпорт) і Hibernate Envers (історія змін) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-batch</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.hibernate.orm</groupId>
+            <artifactId>hibernate-envers</artifactId>
+        </dependency>
+
         <!-- Лаба №10: ShedLock - замок для @Scheduled у БД (JDBC) -->
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>

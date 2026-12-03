@@ -87,8 +87,12 @@ services:
       NOTIFICATION_CLIENT_ADAPTER: http
       NOTIFICATION_HTTP_URL: http://notification-service:8081
       NOTIFICATION_GRPC_TARGET: notification-service:9090
+      # Лаба №11: каталог CSV-файлів для імпорту (змонтовано нижче)
+      PARTS_IMPORT_DIR: /app/import
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - ./order-service/import:/app/import:ro
     ports:
       - "8080:8080"
     depends_on:
@@ -121,8 +125,12 @@ services:
       NOTIFICATION_CLIENT_ADAPTER: http
       NOTIFICATION_HTTP_URL: http://notification-service:8081
       NOTIFICATION_GRPC_TARGET: notification-service:9090
+      # Лаба №11: каталог CSV-файлів для імпорту (змонтовано нижче)
+      PARTS_IMPORT_DIR: /app/import
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    volumes:
+      - ./order-service/import:/app/import:ro
     ports:
       - "8082:8080"
     depends_on:

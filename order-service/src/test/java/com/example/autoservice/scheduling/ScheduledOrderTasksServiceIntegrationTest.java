@@ -10,6 +10,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -54,6 +55,9 @@ class ScheduledOrderTasksServiceIntegrationTest {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void clearSender() {
@@ -141,7 +145,15 @@ class ScheduledOrderTasksServiceIntegrationTest {
         order.setPlateNumber("AA1234BB");
         order.setStatus(status);
         order.setPrice(new BigDecimal("1500.00"));
-        order.setCreatedAt(createdAt);
-        return repository.save(order);
+
+        RepairOrder saved = repository.saveAndFlush(order);
+
+        jdbcTemplate.update(
+                "UPDATE repair_orders SET created_at = ? WHERE id = ?",
+                createdAt,
+                saved.getId()
+        );
+
+        return saved;
     }
 }

@@ -45,9 +45,13 @@ class SchedulerLockIntegrationTest {
     }
 
     private LockingTaskExecutor instance() {
-        LockProvider provider = new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
-                .withJdbcTemplate(new JdbcTemplate(dataSource))
-                .build());
+        LockProvider provider = new JdbcTemplateLockProvider(
+                JdbcTemplateLockProvider.Configuration.builder()
+                        .withJdbcTemplate(new JdbcTemplate(dataSource))
+                        .usingDbTime()
+                        .build()
+        );
+
         return new DefaultLockingTaskExecutor(provider);
     }
 
@@ -57,19 +61,27 @@ class SchedulerLockIntegrationTest {
 
     @Test
     void secondInstanceDoesNotRunWhileFirstHoldsTheLock() {
-        LockingTaskExecutor instanceA = instance();
-        LockingTaskExecutor instanceB = instance();
-        AtomicInteger runsOnA = new AtomicInteger();
-        AtomicInteger runsOnB = new AtomicInteger();
+        LockProvider providerA = new JdbcTemplateLockProvider(
+                JdbcTemplateLockProvider.Configuration.builder()
+                        .withJdbcTemplate(new JdbcTemplate(dataSource))
+                        .usingDbTime()
+                        .build()
+        );
 
-        instanceA.executeWithLock((Runnable) () -> {
-            runsOnA.incrementAndGet();
-            // у цей момент "інший інстанс" теж спробував запустити те саме завдання
-            instanceB.executeWithLock((Runnable) runsOnB::incrementAndGet, config(Duration.ZERO));
-        }, config(Duration.ZERO));
+        LockProvider providerB = new JdbcTemplateLockProvider(
+                JdbcTemplateLockProvider.Configuration.builder()
+                        .withJdbcTemplate(new JdbcTemplate(dataSource))
+                        .usingDbTime()
+                        .build()
+        );
 
-        assertThat(runsOnA).hasValue(1);
-        assertThat(runsOnB).hasValue(0);
+        var firstLock = providerA.lock(config(Duration.ZERO));
+        var secondLock = providerB.lock(config(Duration.ZERO));
+
+        assertThat(firstLock).isPresent();
+        assertThat(secondLock).isEmpty();
+
+        firstLock.get().unlock();
     }
 
     @Test

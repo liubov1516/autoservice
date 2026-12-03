@@ -1,16 +1,21 @@
 package com.example.autoservice.entity;
 
+import com.example.autoservice.audit.AuditableEntity;
 import com.example.autoservice.common.dto.OrderStatus;
 
 import jakarta.persistence.*;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-// Entity: відповідає таблиці repair_orders, яку створює Liquibase
+// Entity: відповідає таблиці repair_orders, яку створює Liquibase.
+// Лаба №11: audit-поля (createdAt/By, updatedAt/By) успадковані з AuditableEntity; історія - Hibernate Envers.
 @Entity
 @Table(name = "repair_orders")
-public class RepairOrder {
+@Audited
+public class RepairOrder extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -33,23 +38,17 @@ public class RepairOrder {
 
     private BigDecimal price;
 
-    @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
-
     // коли надіслано лист-підтвердження (null = ще не надсилали) - для завдання Quartz
     @Column(name = "confirmation_sent_at")
     private LocalDateTime confirmationSentAt;
 
-    // коли востаннє надсилали нагадування - для завдання Quartz
+    // коли востаннє надсилали нагадування - для завдання Quartz.
+    // @NotAudited: це ТЕХНІЧНЕ поле, яке автоматично оновлює завдання Quartz щоразу, коли надсилає нагадування.
+    // Бізнес-змісту в такій зміні немає (замовлення для клієнта лишається тим самим), а в історії вона
+    // породжувала б безліч порожніх ревізій і ховала б справжні правки (статус, ціна, опис).
+    @NotAudited
     @Column(name = "last_reminder_at")
     private LocalDateTime lastReminderAt;
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-    }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -71,9 +70,6 @@ public class RepairOrder {
 
     public BigDecimal getPrice() { return price; }
     public void setPrice(BigDecimal price) { this.price = price; }
-
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 
     public LocalDateTime getConfirmationSentAt() { return confirmationSentAt; }
     public void setConfirmationSentAt(LocalDateTime confirmationSentAt) { this.confirmationSentAt = confirmationSentAt; }

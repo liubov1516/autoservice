@@ -1,0 +1,34 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-add-audit-columns-to-repair-orders
+      author: student
+      changes:
+        # created_at у repair_orders уже є (001); додаємо решту audit-полів
+        - addColumn:
+            tableName: repair_orders
+            columns:
+              - column:
+                  name: created_by
+                  type: VARCHAR(100)
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+              - column:
+                  name: updated_by
+                  type: VARCHAR(100)
+        # наявні рядки створені до появи аудиту: автор - службовий користувач system
+        - sql:
+            sql: >
+              UPDATE repair_orders
+              SET created_by = 'system', updated_at = created_at, updated_by = 'system'
+              WHERE created_by IS NULL
+      rollback:
+        - dropColumn:
+            tableName: repair_orders
+            columnName: updated_by
+        - dropColumn:
+            tableName: repair_orders
+            columnName: updated_at
+        - dropColumn:
+            tableName: repair_orders
+            columnName: created_by

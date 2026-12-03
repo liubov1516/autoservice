@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: order-service
+  batch:
+    job:
+      enabled: false              # job імпорту НЕ запускається при старті - лише через REST
+    jdbc:
+      initialize-schema: never    # таблиці BATCH_* створює Liquibase (009), а не Spring Boot
   datasource:
     url: "jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/autoservice"
     username: postgres
@@ -99,3 +104,11 @@ scheduled:
     fixed-rate: PT10S            # як часто кожен інстанс "пробує" запустити завдання
     lock-at-most-for: PT30S      # максимум тримати замок, якщо інстанс завис/впав
     lock-at-least-for: PT8S      # мінімум тримати замок: другий інстанс у цей тик не виконає
+
+
+# Лаба №11: CSV-імпорт запчастин (Spring Batch). Клієнт передає лише ІМ'Я файлу з каталогу directory.
+parts-import:
+  directory: "${PARTS_IMPORT_DIR:./import}"   # відносно робочого каталогу сервісу; у Docker - /app/import
+  chunk-size: 100                              # розмір chunk (записів в одній транзакції)
+  skip-limit: 10                               # максимум пропущених некоректних рядків
+  identity: parts-import-job                   # хто вказується автором змін в audit (createdBy/updatedBy, ревізії)
