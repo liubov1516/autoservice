@@ -1,16 +1,5 @@
 # Звіт з лабораторних робіт
 
-> Після лабораторної 7 проєкт розділено на модулі. Шляхи з лаб. 1-6 нижче
-> наведено відносно пакета `com.example.autoservice` і тепер лежать у `order-service/src/main/java/...`
-> (тести - `order-service/src/test/java/...`), крім:
-> - `dto/RepairOrderDto`, `OrderStatus`, `validation/\*` -> модуль `common` (пакети `common.dto`, `common.validation`);
-> - `async/\*` і `OrderNotificationController` (лаба 5) -> модуль `notification-service` (пакет `notification`).
->
-> Після лабораторної 9 додано модуль `contracts` (gRPC-контракт). Шляхи в лаб. 9-11 нижче:
-> `order-service/...` = `order-service/src/main/java/com/example/autoservice/...`,
-> `notification-service/...` = `notification-service/src/main/java/com/example/autoservice/notification/...`;
-> тести - у відповідних `src/test/java/...`, ресурси - у `src/main/resources/`.
-
 ## Лабораторна робота 1
 
 |Завдання|Де виконано|
